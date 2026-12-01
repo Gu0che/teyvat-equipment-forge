@@ -1,0 +1,29 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "teyvatdelight"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "MMM",
+          "M M",
+          "M M"
+        ],
+        "key": {
+          "M": {
+            "tag": "teyvat_equipment:armor_materials/primogem"
+          }
+        },
+        "result": {
+          "item": "teyvat_equipment:primogem_leggings"
+        }
+      }
+    }
+  ]
+}

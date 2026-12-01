@@ -1,0 +1,115 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = mod_id }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+def betterCombatTestDir = providers.gradleProperty('betterCombatTestDir').orNull
+def delightTestDir = providers.gradleProperty('delightTestDir').orNull
+def testRun = betterCombatTestDir == null ? 'run' : 'runs/gametest-bettercombat'
+if (delightTestDir != null) testRun = betterCombatTestDir == null ? 'runs/gametest-delight' : 'runs/gametest-integrations'
+
+sourceSets {
+    gameTest {
+        if (betterCombatTestDir != null) java.srcDir('src/betterCombatGameTest/java')
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', file('build/createSrgToMcp/output.srg').absolutePath
+            args '--mixin.config', 'teyvat_equipment.mixins.json'
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        client {
+            workingDirectory project.file('runs/client')
+        }
+        server {
+            workingDirectory project.file('runs/server')
+            args '--nogui'
+        }
+        gameTestServer {
+            workingDirectory project.file(testRun)
+            property 'forge.enabledGameTestNamespaces', "${mod_id},minecraft"
+            mods { "${mod_id}" { source sourceSets.gameTest } }
+        }
+    }
+}
+
+def testModSets = [
+        [directory: betterCombatTestDir, group: "local.bctest", modules: ['bettercombat:1.9.0', 'playeranimator:1.0.2-rc1', 'clothconfig:11.1.136']],
+        [directory: delightTestDir, group: "local.delighttest", modules: ['teyvatdelight:1.2.1', 'farmersdelight:1.3.2']]
+]
+testModSets.findAll { it.directory != null }.each { testMods ->
+    def directory = file(testMods.directory)
+    testMods.modules.each { mod ->
+        def name = mod.replace(':', '-') + '.jar'
+        if (!new File(directory, name).isFile()) {
+            throw new GradleException("Missing integration test dependency: ${name}")
+        }
+    }
+    repositories { flatDir { dirs directory } }
+    dependencies {
+        testMods.modules.each { mod -> gameTestRuntimeOnly fg.deobf("${testMods.group}:${mod}") }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+def metadata = [
+    mod_id: mod_id,
+    mod_name: mod_name,
+    mod_version: mod_version,
+    minecraft_version: minecraft_version,
+    forge_version: forge_version
+]
+
+tasks.named('processResources', ProcessResources) {
+    inputs.properties(metadata)
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/mods.toml') { expand(metadata) }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def mixinMappings = tasks.named('createMcpToSrg')
+def mixinRefmap = layout.buildDirectory.file('generated/mixins/teyvat_equipment.refmap.json')
+tasks.named('compileJava', JavaCompile) {
+    dependsOn(mixinMappings)
+    def mappingsFile = layout.buildDirectory.file('createMcpToSrg/output.tsrg')
+    inputs.file(mappingsFile)
+    outputs.file(mixinRefmap)
+    options.compilerArgs += [
+            '-AmappingTypes=tsrg',
+            '-AdefaultObfuscationEnv=searge',
+            "-AreobfTsrgFile=${mappingsFile.get().asFile}",
+            "-AoutRefMapFile=${mixinRefmap.get().asFile}"
+    ]
+}
+tasks.named('processResources', ProcessResources) {
+    from(files(mixinRefmap).builtBy(tasks.named('compileJava')))
+}
+
+tasks.named('jar', Jar) {
+    from('LICENSE', 'ASSETS_LICENSE.md')
+    manifest.attributes('MixinConfigs': 'teyvat_equipment.mixins.json')
+    finalizedBy 'reobfJar'
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "bettercombat:glaive",
+  "attributes": {
+    "attacks": [
+      {},
+      {}
+    ],
+    "attack_range": 3.5
+  }
+}

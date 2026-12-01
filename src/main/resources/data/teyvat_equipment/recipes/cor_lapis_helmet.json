@@ -1,0 +1,28 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "teyvatdelight"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "MMM",
+          "M M"
+        ],
+        "key": {
+          "M": {
+            "tag": "teyvat_equipment:armor_materials/cor_lapis"
+          }
+        },
+        "result": {
+          "item": "teyvat_equipment:cor_lapis_helmet"
+        }
+      }
+    }
+  ]
+}

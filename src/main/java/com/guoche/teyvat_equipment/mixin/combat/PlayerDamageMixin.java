@@ -7,6 +7,7 @@ import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -23,10 +24,11 @@ public abstract class PlayerDamageMixin {
         DamageSettlement.absorb(victim, remaining);
     }
 
-    @Redirect(method = "actuallyHurt", at = @At(value = "INVOKE", remap = false,
-            target = "Lnet/minecraftforge/common/ForgeHooks;onLivingDamage(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F"))
-    private float teyvatEquipment$finalDamage(LivingEntity victim, DamageSource source, float amount) {
-        return DamageSettlement.finalDamage(victim, source, amount);
+    @ModifyArg(method = "actuallyHurt", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/damagesource/CombatTracker;recordDamage(Lnet/minecraft/world/damagesource/DamageSource;F)V"),
+            index = 1)
+    private float teyvatEquipment$recordHealthDamage(float amount) {
+        return DamageSettlement.recordHealthDamage(amount);
     }
 
     @Inject(method = "actuallyHurt", at = @At("RETURN"))

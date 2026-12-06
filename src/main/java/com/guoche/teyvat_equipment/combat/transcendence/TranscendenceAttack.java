@@ -129,7 +129,6 @@ final class TranscendenceAttack implements AbilitySessions.Session {
             clocks.nextRay = now + solve.rayIntervalTicks();
             amount += heat.heatPerRay();
             trace(owner, current, end, true);
-            TranscendenceVisuals.shot(owner.serverLevel(), owner.getEyePosition(), end, true);
         }
         boolean overload = amount >= heat.heatMax() - .001 || now - current.fireStart + 1 >= solve.firingTicks();
         state.heat(overload ? heat.heatMax() : amount, overload, now).write(current.weapon);
@@ -159,13 +158,17 @@ final class TranscendenceAttack implements AbilitySessions.Session {
         LivingEntity firstHit = null;
         for (var target : targets) {
             if (!SkillDamage.hit(owner, target, current.snapshot.getHoverName(), damage.damage(current.attack, current.growth))) continue;
+            if (!ray) CombatRuntime.normalAttackHit(owner, target);
             if (firstHit == null) firstHit = target;
             if (ray) TranscendenceVisuals.rayImpact(owner.serverLevel(), target.getBoundingBox().getCenter());
         }
-        if (firstHit != null) {
-            if (ray) TranscendenceVisuals.rayImpactSound(owner.serverLevel(), firstHit.getBoundingBox().getCenter());
-            EnergyHarvest.onChargedAttackHit(owner, firstHit);
+        if (ray) {
+            var level = owner.serverLevel();
+            if (firstHit == null) TranscendenceVisuals.rayImpact(level, end);
+            Vec3 impact = firstHit == null ? end : firstHit.getBoundingBox().getCenter();
+            TranscendenceVisuals.rayImpactSound(level, impact);
         }
+        if (firstHit != null) EnergyHarvest.onChargedAttackHit(owner, firstHit);
     }
 
     private void normal(ServerPlayer owner, ItemStack weapon, long now) {
@@ -201,7 +204,9 @@ final class TranscendenceAttack implements AbilitySessions.Session {
             List<LivingEntity> targets = TranscendenceTargeting.normal(player, origin, direction, center, combo, rules);
             LivingEntity first = null;
             for (var target : targets) {
-                if (SkillDamage.hit(player, target, weapon, damage) && first == null) first = target;
+                if (!SkillDamage.hit(player, target, weapon, damage)) continue;
+                CombatRuntime.normalAttackHit(player, target);
+                if (first == null) first = target;
             }
             if (first != null) EnergyHarvest.onChargedAttackHit(player, first);
             TranscendenceVisuals.impact(player.serverLevel(), center, combo == 2 ? 2 : 1);

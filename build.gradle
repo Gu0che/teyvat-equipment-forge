@@ -77,7 +77,7 @@ def metadata = [
     mod_name: mod_name,
     mod_version: mod_version,
     minecraft_version: minecraft_version,
-    forge_version: forge_version
+    forge_min_version: forge_min_version
 ]
 
 tasks.named('processResources', ProcessResources) {

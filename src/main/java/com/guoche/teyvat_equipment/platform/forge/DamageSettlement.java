@@ -5,7 +5,6 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.ForgeHooks;
 
 /** Separates nested hits and reports damage after Forge has settled health and absorption. */
 public final class DamageSettlement {
@@ -25,10 +24,10 @@ public final class DamageSettlement {
         HITS.get().element().absorbed = before - victim.getAbsorptionAmount();
     }
 
-    public static float finalDamage(LivingEntity victim, DamageSource source, float amount) {
-        float accepted = ForgeHooks.onLivingDamage(victim, source, amount);
-        HITS.get().element().damage = accepted;
-        return accepted;
+    public static float recordHealthDamage(float amount) {
+        // Read the committed amount from vanilla's combat tracker call. Other mods can move the Forge damage event.
+        HITS.get().element().damage = amount;
+        return amount;
     }
 
     public static void finish(LivingEntity victim, DamageSource source) {

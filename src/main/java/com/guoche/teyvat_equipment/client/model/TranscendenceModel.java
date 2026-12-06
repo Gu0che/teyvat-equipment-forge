@@ -24,7 +24,10 @@ public final class TranscendenceModel {
         spindle.yRot = spindle.getInitialPose().yRot + rotation;
     }
     public void render(PoseStack pose, MultiBufferSource buffers, RenderType type, int light, int overlay) {
-        root.render(pose, buffers.getBuffer(type), light, overlay);
+        var vertices = buffers.getBuffer(type);
+        // Keep the authored faces when a rendering mod replaces ModelPart.render with cached cuboids.
+        root.visit(pose, (partPose, path, index, cube) ->
+                cube.compile(partPose, vertices, light, overlay, 1F, 1F, 1F, 1F));
     }
 
     private static ModelPart ordinaryRoot() {

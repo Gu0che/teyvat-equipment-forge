@@ -4,6 +4,7 @@ import com.guoche.teyvat_equipment.TeyvatEquipment;
 import com.guoche.teyvat_equipment.entity.ElementalParticle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -25,6 +26,7 @@ public final class EnergyParticleRenderer extends EntityRenderer<ElementalPartic
                        MultiBufferSource buffers, int light) {
         poses.pushPose();
         poses.mulPose(entityRenderDispatcher.cameraOrientation());
+        poses.mulPose(Axis.YP.rotationDegrees(180.0F));
         poses.scale(0.45F, 0.45F, 0.45F);
         float u = (particle.tickCount / 4 % 4) * FRAME;
         float v = FRAME;
